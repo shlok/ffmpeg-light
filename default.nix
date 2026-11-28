@@ -1,7 +1,17 @@
-{ mkDerivation, nix-filter, base, bytestring, either, exceptions, ffmpeg
+{ pkgs, mkDerivation, nix-filter, base, bytestring, either, exceptions, ffmpeg_4
 , JuicyPixels, lib, monad-loops, mtl, Rasterific, sdl2
 , stm, text, time, transformers, vector
 }:
+let   ffmpegCombined = pkgs.runCommand "ffmpeg-combined" {} ''
+    mkdir -p $out/include $out/lib
+    cp -rs ${pkgs.ffmpeg_4.dev}/include/. $out/include/
+    cp -rs ${pkgs.ffmpeg_4.lib}/lib/. $out/lib/
+    cp -rs ${pkgs.ffmpeg_4.dev}/lib/pkgconfig $out/lib/
+    # echo "============"
+    # ${pkgs.tree}/bin/tree $out
+    # echo "============"
+  ''; 
+in
 mkDerivation {
   pname = "ffmpeg-light";
   version = "0.14.1";
@@ -20,17 +30,17 @@ mkDerivation {
       (nix-filter.inDirectory "demo")
     ];
   };
-  configureFlags = [
-    "-fbuildaudioextractdemo" "-fbuildaudiosindemo" "-fbuilddemo"
-    "-fbuildrasterdemo" "-fbuildtranscodedemo" "-fbuildvplaydemo"
-  ];
+  # configureFlags = [
+  #   "-fbuildaudioextractdemo" "-fbuildaudiosindemo" "-fbuilddemo"
+  #   "-fbuildrasterdemo" "-fbuildtranscodedemo" "-fbuildvplaydemo"
+  # ];
   isLibrary = true;
   isExecutable = true;
   libraryHaskellDepends = [
     base bytestring either exceptions JuicyPixels mtl stm transformers
     vector
   ];
-  libraryPkgconfigDepends = [ ffmpeg ];
+  libraryPkgconfigDepends = [ ffmpegCombined ];
   executableHaskellDepends = [
     base bytestring JuicyPixels monad-loops mtl Rasterific sdl2 text
     time transformers vector

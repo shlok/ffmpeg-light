@@ -2,18 +2,29 @@
   description = "Haskell wrapper for the ffmpeg library";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-    nix-filter.url = "github:numtide/nix-filter";
   };
 
-  outputs = { self, nixpkgs, flake-utils, nix-filter }:
+  outputs = { self, nixpkgs, flake-utils }:
     flake-utils.lib.eachDefaultSystem (system:
       let pkgs = import nixpkgs { 
             inherit system;
           };
-          # compiler = "8107";
-          compiler = "921";
+
+          # @shlok: Avoid having to include nix-filter in flake.lock.
+          # (I prefer using my same standard flake.lock everywhere.)
+          nix-filter-src = pkgs.fetchFromGitHub {
+            owner = "numtide";
+            repo = "nix-filter";
+            rev = "f54d82f341662c8b5c3ae92e614fe0a8c256b995";
+            hash = "sha256-/vtxTQyuha8ssLhL5a1zsHoZM8R5gwWXZNun5CG+DrQ=";
+          };
+
+          # @shlok: In the below I did not think about “nix develop” at all.
+          # (I don’t want to develop this package; only use it.)
+          compiler = "9103";
+
           hspkgs =
             let doJailbreak = pkgs.haskell.lib.doJailbreak;
                 dontCheck = pkgs.haskell.lib.dontCheck;
@@ -26,7 +37,9 @@
               }
               else { };
           };
-          ffmpeg-light = hspkgs.callPackage (import ./default.nix) { nix-filter = nix-filter.lib; };
+          ffmpeg-light = hspkgs.callPackage (import ./default.nix) {
+            nix-filter = import "${nix-filter-src}/default.nix";
+          };
           ghc = hspkgs.ghc.withHoogle (ps: ffmpeg-light.passthru.getBuildInputs.haskellBuildInputs);
       in {
         devShell = pkgs.mkShell {
